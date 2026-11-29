@@ -471,6 +471,29 @@ details.event-card[open] .ec-chev{transform:rotate(90deg);}
   .modal-foot{flex-direction:column-reverse;align-items:stretch;}
   .modal-foot .right{justify-content:flex-end;}
 }
+
+/* ---------- Present mode ---------- */
+#present{--pbg:#1c1712;--pfg:#f4ede0;--pmut:#a89c88;--pacc:#e58a68;--pline:rgba(244,237,224,.16);position:fixed;inset:0;z-index:300;background:var(--pbg);color:var(--pfg);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;}
+#present.light{--pbg:#f4ede0;--pfg:#231c14;--pmut:#8b8170;--pacc:#b8482b;--pline:rgba(35,28,20,.16);}
+#present .pr-bar{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));}
+#present .pr-bar button{background:none;border:none;color:var(--pmut);font-family:var(--sans);font-size:15px;font-weight:600;min-width:44px;height:44px;border-radius:10px;cursor:pointer;display:grid;place-items:center;}
+#present .pr-bar button:active{background:var(--pline);}
+#present .pr-count{flex:1;text-align:center;font-size:13px;letter-spacing:.06em;color:var(--pmut);font-variant-numeric:tabular-nums;}
+#present .pr-stage{flex:1 1 auto;overflow-y:auto;display:flex;padding:8px calc(26px + env(safe-area-inset-right)) 24px calc(26px + env(safe-area-inset-left));-webkit-overflow-scrolling:touch;}
+#present .pr-slide{margin:auto;width:100%;max-width:900px;}
+#present .pr-slide.pr-in-r{animation:prInR .22s ease;}
+#present .pr-slide.pr-in-l{animation:prInL .22s ease;}
+@keyframes prInR{from{opacity:0;transform:translateX(24px);}to{opacity:1;transform:none;}}
+@keyframes prInL{from{opacity:0;transform:translateX(-24px);}to{opacity:1;transform:none;}}
+#present .pr-title{font-family:var(--serif);font-weight:600;line-height:1.2;font-size:calc(clamp(26px,7vw,52px) * var(--ps,1));color:var(--pacc);margin-bottom:.55em;}
+#present .pr-text{font-family:var(--serif);line-height:1.55;font-size:calc(clamp(20px,5.4vw,34px) * var(--ps,1));}
+#present .pr-text a{color:var(--pacc);text-decoration:underline;text-underline-offset:3px;word-break:break-all;}
+#present .pr-slide.pr-cover{text-align:center;}
+#present .pr-slide.pr-cover .pr-title{color:var(--pfg);font-size:calc(clamp(32px,9vw,64px) * var(--ps,1));margin-bottom:.4em;}
+#present .pr-sub{font-size:calc(clamp(16px,4vw,24px) * var(--ps,1));color:var(--pmut);line-height:1.5;}
+#present .pr-sub .pr-by::before{content:"by ";color:var(--pacc);}
+#present .pr-prog{flex:0 0 auto;height:3px;background:var(--pline);margin-bottom:env(safe-area-inset-bottom);}
+#present .pr-prog>span{display:block;height:100%;background:var(--pacc);transition:width .2s ease;}
 </style>
 </head>
 <body>
@@ -536,6 +559,7 @@ const STORE_KEY = 'commonplace_data_v1';
 const I = {
   copy:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
   share:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5 8.6 10.5"/></svg>',
+  present:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4M8 21h8M10 8.5v4l3.5-2z"/></svg>',
   shuffle:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
   edit:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 9.5-9.5z"/></svg>',
   trash:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
@@ -692,6 +716,122 @@ function entryString(e){
   if(e.source) parts.push(e.source);
   return parts.join('\n\n');
 }
+
+/* ---------- Present mode ---------- */
+let pres=null;
+function presentSlides(e){
+  const slides=[];
+  if(e.title) slides.push({cover:true,title:e.title,author:e.author||'',source:e.source||''});
+  if(e.noteType==='structured'&&e.sections&&e.sections.length){
+    e.sections.forEach(s=>{ if(s.title||s.text) slides.push({title:s.title||'',text:s.text||''}); });
+  }else{
+    let pending='';
+    (e.note||'').split(/\n\s*\n/).map(c=>c.trim()).filter(Boolean).forEach(c=>{
+      let title=pending,text=c; pending='';
+      const m=c.match(/^#{1,3}\s+(.+?)(?:\n([\s\S]*))?$/);
+      if(m){ title=m[1].trim(); text=(m[2]||'').trim(); if(!text){ pending=title; return; } }
+      slides.push({title,text});
+    });
+    if(pending) slides.push({title:pending,text:''});
+  }
+  return slides;
+}
+function presPrefsLoad(){ try{ return JSON.parse(localStorage.getItem('commonplace_present')||'{}'); }catch(_){ return {}; } }
+function presPrefsSave(){ try{ localStorage.setItem('commonplace_present',JSON.stringify({light:pres.light,scale:pres.scale})); }catch(_){} }
+function openPresent(entryId){
+  const e=state.entries.find(x=>x.id===entryId); if(!e) return;
+  const slides=presentSlides(e);
+  if(!slides.length){ toast('Nothing to present yet'); return; }
+  closeDotMenu();
+  if(pres) return;
+  const pf=presPrefsLoad();
+  pres={slides,i:0,light:!!pf.light,scale:typeof pf.scale==='number'?pf.scale:1,wl:null,tx:0,ty:0,pushed:false,prevOverflow:document.body.style.overflow};
+  const el=document.createElement('div'); el.id='present';
+  el.innerHTML=`<div class="pr-bar">
+      <button id="prClose" aria-label="Close">✕</button>
+      <div class="pr-count" id="prCount"></div>
+      <button id="prSmaller" aria-label="Smaller text">A−</button>
+      <button id="prBigger" aria-label="Larger text">A+</button>
+      <button id="prTheme" aria-label="Light or dark"></button>
+    </div>
+    <div class="pr-stage" id="prStage"><div class="pr-slide" id="prSlide"></div></div>
+    <div class="pr-prog"><span id="prProg"></span></div>`;
+  document.body.appendChild(el);
+  document.body.style.overflow='hidden';
+  presApplyPrefs();
+  presRender(0);
+  el.addEventListener('click',presClick);
+  el.addEventListener('touchstart',ev=>{ const t=ev.changedTouches[0]; pres.tx=t.clientX; pres.ty=t.clientY; },{passive:true});
+  el.addEventListener('touchend',ev=>{
+    if(!pres) return;
+    const t=ev.changedTouches[0], dx=t.clientX-pres.tx, dy=t.clientY-pres.ty;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){ presGo(dx<0?1:-1); }
+  },{passive:true});
+  document.getElementById('prClose').onclick=(ev)=>{ ev.stopPropagation(); closePresent(); };
+  document.getElementById('prSmaller').onclick=(ev)=>{ ev.stopPropagation(); pres.scale=Math.max(.7,+(pres.scale-.15).toFixed(2)); presApplyPrefs(); };
+  document.getElementById('prBigger').onclick=(ev)=>{ ev.stopPropagation(); pres.scale=Math.min(1.9,+(pres.scale+.15).toFixed(2)); presApplyPrefs(); };
+  document.getElementById('prTheme').onclick=(ev)=>{ ev.stopPropagation(); pres.light=!pres.light; presApplyPrefs(); };
+  document.addEventListener('keydown',presKey);
+  document.addEventListener('visibilitychange',presWake);
+  window.addEventListener('popstate',presPop);
+  try{ history.pushState({present:1},''); pres.pushed=true; }catch(_){}
+  presWake();
+  try{ const r=el.requestFullscreen&&el.requestFullscreen(); if(r&&r.catch) r.catch(()=>{}); }catch(_){}
+}
+function presApplyPrefs(){
+  const el=document.getElementById('present'); if(!el||!pres) return;
+  el.classList.toggle('light',pres.light);
+  el.style.setProperty('--ps',pres.scale);
+  document.getElementById('prTheme').textContent=pres.light?'☾':'☀';
+  presPrefsSave();
+}
+function presRender(dir){
+  const sl=pres.slides[pres.i], box=document.getElementById('prSlide');
+  if(sl.cover){
+    box.className='pr-slide pr-cover';
+    box.innerHTML=`<div class="pr-title">${esc(sl.title)}</div>
+      <div class="pr-sub">${sl.author?`<div class="pr-by">${esc(sl.author)}</div>`:''}${sl.source?`<div>${esc(sl.source)}</div>`:''}</div>`;
+  }else{
+    box.className='pr-slide';
+    box.innerHTML=`${sl.title?`<div class="pr-title">${esc(sl.title)}</div>`:''}${sl.text?`<div class="pr-text">${linkify(sl.text)}</div>`:''}`;
+  }
+  if(dir){ void box.offsetWidth; box.classList.add(dir>0?'pr-in-r':'pr-in-l'); }
+  document.getElementById('prStage').scrollTop=0;
+  document.getElementById('prCount').textContent=(pres.i+1)+' / '+pres.slides.length;
+  document.getElementById('prProg').style.width=((pres.i+1)/pres.slides.length*100)+'%';
+}
+function presGo(d){
+  if(!pres) return;
+  const n=pres.i+d; if(n<0||n>=pres.slides.length) return;
+  pres.i=n; presRender(d);
+}
+function presClick(ev){
+  if(ev.target.closest('a,button')) return;
+  presGo(ev.clientX<window.innerWidth*0.3?-1:1);
+}
+function presKey(ev){
+  if(!pres) return;
+  if(ev.key==='ArrowRight'||ev.key==='ArrowDown'||ev.key===' '||ev.key==='PageDown'){ ev.preventDefault(); presGo(1); }
+  else if(ev.key==='ArrowLeft'||ev.key==='ArrowUp'||ev.key==='PageUp'){ ev.preventDefault(); presGo(-1); }
+  else if(ev.key==='Escape'){ closePresent(); }
+}
+async function presWake(){
+  if(!pres||document.visibilityState!=='visible') return;
+  try{ if('wakeLock' in navigator&&!pres.wl){ const wl=await navigator.wakeLock.request('screen'); if(!pres){ wl.release(); return; } pres.wl=wl; wl.addEventListener('release',()=>{ if(pres&&pres.wl===wl) pres.wl=null; }); } }catch(_){}
+}
+function presPop(){ if(pres){ pres.pushed=false; closePresent(); } }
+function closePresent(){
+  if(!pres) return;
+  const p=pres; pres=null;
+  document.removeEventListener('keydown',presKey);
+  document.removeEventListener('visibilitychange',presWake);
+  window.removeEventListener('popstate',presPop);
+  try{ if(p.wl) p.wl.release(); }catch(_){}
+  try{ if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(_){}
+  const el=document.getElementById('present'); if(el) el.remove();
+  document.body.style.overflow=p.prevOverflow||'';
+  if(p.pushed){ try{ history.back(); }catch(_){} }
+}
 function linkify(text){
   if(!text) return '';
   return text.split(/(https?:\/\/[^\s]+)/g).map((p,i)=>{
@@ -745,10 +885,14 @@ function renderEntry(){
     <div class="ev-body">${bodyHtml||'<span style="color:var(--muted);font-style:italic">No content yet.</span>'}</div>
     <div class="ev-footer">
       <span class="ev-date">${fmtDate(e.created)}</span>
-      <button class="btn btn-ghost" id="evEditBtn">${I.edit} Edit</button>
+      <span style="display:flex;gap:6px;">
+        <button class="btn btn-ghost" id="evPresentBtn">${I.present} Present</button>
+        <button class="btn btn-ghost" id="evEditBtn">${I.edit} Edit</button>
+      </span>
     </div>
   </div>`;
   document.getElementById('evEditBtn').onclick=()=>openEditor('edit',e.folderId,e.id);
+  document.getElementById('evPresentBtn').onclick=()=>openPresent(e.id);
 }
 /* ---------- Wire entry list events ---------- */
 function wireList(listEl){
@@ -1872,6 +2016,8 @@ function openDotMenu(btn,entryId){
   const headline=e.title||(e.note||'').slice(0,50)||(e.sections&&e.sections[0]?e.sections[0].title||e.sections[0].text:'')||'Entry';
   menu.innerHTML=`
     <div class="dm-title">${esc(headline.slice(0,60))}</div>
+    <button data-dm="present">${I.present} Present</button>
+    <div class="sep"></div>
     <button data-dm="edit">${I.edit} Edit</button>
     <button data-dm="copy">${I.copy} Copy</button>
     <button data-dm="share">${I.share} Share</button>
@@ -1881,6 +2027,7 @@ function openDotMenu(btn,entryId){
   menu.classList.add('open');
   back.classList.add('open');
   back.onclick=closeDotMenu;
+  menu.querySelector('[data-dm="present"]').onclick=()=>{ closeDotMenu(); openPresent(entryId); };
   menu.querySelector('[data-dm="edit"]').onclick=()=>{ closeDotMenu(); openEditor('edit',e.folderId,entryId); };
   menu.querySelector('[data-dm="copy"]').onclick=()=>{ closeDotMenu(); copyText(entryString(e)); };
   menu.querySelector('[data-dm="share"]').onclick=()=>{ closeDotMenu(); shareText(entryString(e)); };
