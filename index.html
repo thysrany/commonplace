@@ -336,6 +336,7 @@ details.quote-card[open] .qc-chev{transform:rotate(90deg);}
 
 /* Full-screen entry view */
 .entry-view{max-width:680px;}
+.ev-actions{display:flex;justify-content:flex-end;margin-bottom:6px;}
 .ev-title{font-family:var(--serif);font-weight:600;font-size:clamp(22px,4vw,30px);line-height:1.25;color:var(--ink);margin-bottom:8px;}
 .ev-author{font-size:13.5px;color:var(--muted);font-weight:500;margin-bottom:3px;}
 .ev-author::before{content:"by ";color:var(--accent);}
@@ -878,6 +879,7 @@ function renderEntry(){
     </details>`).join('');
   }else{ bodyHtml=`<div class="ev-note">${linkify(e.note||'')}</div>`; }
   document.getElementById('appContent').innerHTML=`<div class="entry-view">
+    <div class="ev-actions"><button class="btn btn-ghost" id="evPresentBtn">${I.present} Present</button></div>
     ${e.title?`<h1 class="ev-title">${esc(e.title)}</h1>`:''}
     ${e.author?`<div class="ev-author">${esc(e.author)}</div>`:''}
     ${e.source?`<div class="ev-source">${esc(e.source)}</div>`:''}
@@ -885,10 +887,7 @@ function renderEntry(){
     <div class="ev-body">${bodyHtml||'<span style="color:var(--muted);font-style:italic">No content yet.</span>'}</div>
     <div class="ev-footer">
       <span class="ev-date">${fmtDate(e.created)}</span>
-      <span style="display:flex;gap:6px;">
-        <button class="btn btn-ghost" id="evPresentBtn">${I.present} Present</button>
-        <button class="btn btn-ghost" id="evEditBtn">${I.edit} Edit</button>
-      </span>
+      <button class="btn btn-ghost" id="evEditBtn">${I.edit} Edit</button>
     </div>
   </div>`;
   document.getElementById('evEditBtn').onclick=()=>openEditor('edit',e.folderId,e.id);
