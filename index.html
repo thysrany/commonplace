@@ -895,6 +895,25 @@ function renderEntry(){
   document.getElementById('evEditBtn').onclick=()=>openEditor('edit',e.folderId,e.id);
   document.getElementById('evPresentBtn').onclick=()=>openPresent(e.id);
 }
+/* ---------- Copy / share ---------- */
+async function copyText(txt){
+  let ok=false;
+  try{ if(navigator.clipboard&&window.isSecureContext){ await navigator.clipboard.writeText(txt); ok=true; } }catch(_){}
+  if(!ok){
+    const ta=document.createElement('textarea');
+    ta.value=txt; ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px;';
+    document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0,ta.value.length);
+    try{ ok=document.execCommand('copy'); }catch(_){}
+    document.body.removeChild(ta);
+  }
+  toast(ok?'Copied':'Could not copy',ok);
+}
+async function shareText(txt){
+  if(navigator.share){ try{ await navigator.share({text:txt}); }catch(_){} }
+  else{ await copyText(txt); }
+}
+
 /* ---------- Wire entry list events ---------- */
 function wireList(listEl){
   if(!listEl) return;
