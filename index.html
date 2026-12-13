@@ -2192,6 +2192,41 @@ function wireEditorSections(){
     setTimeout(()=>{ const el=sc.querySelector(`[data-sid="${ns.id}"][data-field="title"]`); if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus();} },50);
   };
 }
+/* Plain text → structured sections.
+   1) "# Title" lines start a section.  2) Otherwise a short line standing alone between blank lines
+   (no full stop at the end, or ending with a colon) is the title of the paragraph(s) that follow. */
+function splitPlainToSections(plain){
+  const text=(plain||'').replace(/\r\n?/g,'\n').trim();
+  const mk=(title,body)=>({id:uid(),title:title||'',text:(body||'').trim()});
+  if(!text) return [mk('','')];
+  const lines=text.split('\n');
+  if(lines.some(l=>/^#{1,6}\s+\S/.test(l))){
+    const out=[]; let title=null,buf=[];
+    const flush=()=>{ const body=buf.join('\n').trim(); if(title!==null||body) out.push(mk(title,body)); buf=[]; };
+    lines.forEach(l=>{
+      const m=l.match(/^#{1,6}\s+(.+?)\s*#*\s*$/);
+      if(m){ flush(); title=m[1]; } else buf.push(l);
+    });
+    flush();
+    return out.length?out:[mk('',text)];
+  }
+  const blocks=text.split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
+  const isTitle=(b,i)=>{
+    if(i>=blocks.length-1) return false;
+    if(b.includes('\n')||/https?:\/\//.test(b)||/^\s*[-*•]\s/.test(b)) return false;
+    const t=b.replace(/:$/,'');
+    if(t.length>60||t.split(/\s+/).length>8) return false;
+    return b.endsWith(':')||!/[.!?;,]$/.test(b);
+  };
+  const out=[]; let cur=null;
+  blocks.forEach((b,i)=>{
+    if(isTitle(b,i)){ cur={title:b.replace(/:$/,''),parts:[]}; out.push(cur); }
+    else if(cur) cur.parts.push(b);
+    else{ cur={title:'',parts:[b]}; out.push(cur); }
+  });
+  if(!out.some(x=>x.title)) return [mk('',text)];
+  return out.map(x=>mk(x.title,x.parts.join('\n\n')));
+}
 function renderNoteArea(){
   const el=document.getElementById('noteArea'); if(!el) return;
   const nt=editing.noteType;
@@ -2211,7 +2246,8 @@ function renderNoteArea(){
       const plain=(document.getElementById('f_note')?.value||'').trim();
       editing.plainNote=plain;
       if(!editing.draftSections.length||(editing.draftSections.length===1&&!editing.draftSections[0].title&&!editing.draftSections[0].text))
-        editing.draftSections=[{id:uid(),title:'',text:plain}];
+      { editing.draftSections=splitPlainToSections(plain);
+          if(editing.draftSections.length>1) toast('Split into '+editing.draftSections.length+' sections — check them before saving',true); }
     }else{
       editing.plainNote=editing.draftSections.map(s=>[s.title,s.text].filter(Boolean).join('\n')).filter(Boolean).join('\n\n');
     }
