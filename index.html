@@ -2454,7 +2454,20 @@ function openEditFolder(id){
 
 /* ---------- Modal close ---------- */
 function closeModal(){ document.getElementById('overlay').classList.remove('open'); editing=null; }
-function showModal(){ const o=document.getElementById('overlay'); o.scrollTop=0; o.classList.add('open'); }
+let modalSnap='';
+function modalState(){
+  const m=document.getElementById('modal');
+  return m.innerText+'\u0001'+[...m.querySelectorAll('input,textarea,select')].map(e=>(e.type==='checkbox'||e.type==='radio')?e.checked:e.value).join('\u0001');
+}
+function showModal(){
+  const o=document.getElementById('overlay'); o.scrollTop=0; o.classList.add('open');
+  setTimeout(()=>{ modalSnap=modalState(); },80);
+}
+/* Tapping outside the window (or pressing Escape) must not silently throw away what was typed */
+function tryCloseModal(){
+  if(modalState()!==modalSnap && !confirm('Discard what you have entered?')) return;
+  closeModal();
+}
 
 /* ---------- Toast ---------- */
 let toastT;
@@ -2592,8 +2605,8 @@ $id('fab').onclick=()=>{
   else if(ui.view==='project') openMeetingEditor('add',ui.meetingProjectId);
   else openEditor('add', ui.view==='folder'?ui.folderId:null);
 };
-$id('overlay').addEventListener('click',e=>{ if(e.target.id==='overlay') closeModal(); });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$id('overlay').classList.contains('open')) closeModal(); });
+$id('overlay').addEventListener('click',e=>{ if(e.target.id==='overlay') tryCloseModal(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$id('overlay').classList.contains('open')) tryCloseModal(); });
 
 /* ---------- Boot ---------- */
 function boot(){
